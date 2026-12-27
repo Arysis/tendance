@@ -1,0 +1,47 @@
+# Tendance : front (web), API (api) et base PostgreSQL (db).
+# Local : docker compose up --build   → http://localhost:8090
+# Prod  : déployé par GitHub Actions (workflow « Déployer », voir le README), qui fixe TENDANCE_VERSION
+
+name: tendance
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: tendance
+      POSTGRES_USER: tendance
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tendance -d tendance"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    image: ghcr.io/arysis/tendance-api:${TENDANCE_VERSION:-dev}
+    build: ./api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://tendance:${POSTGRES_PASSWORD}@db:5432/tendance?sslmode=disable
+      CODE_INSTALLATION: ${CODE_INSTALLATION:?définir CODE_INSTALLATION dans .env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      SITE_URL: ${SITE_URL:-}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: ghcr.io/arysis/tendance-web:${TENDANCE_VERSION:-dev}
+    build: ./web
+    restart: unless-stopped
+    # Joignable seulement depuis le serveur : le nginx du serveur s'occupe d'Internet et du HTTPS.
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8090}:80"
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
