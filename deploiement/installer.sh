@@ -5,6 +5,8 @@
 #   git clone https://github.com/Arysis/tendance /tmp/tendance
 #   sudo /tmp/tendance/deploiement/installer.sh tendance.mondomaine.fr
 #
+# Avec --nouvelle-cle après le domaine, l'ancienne clé de déploiement est remplacée.
+#
 # Se relance sans risque : ce qui existe déjà (.env, clé, site nginx) est gardé. À relancer aussi
 # quand compose.yaml ou deployer.sh change dans le dépôt.
 set -euo pipefail
@@ -13,12 +15,14 @@ etape() { printf '\n== %s\n' "$*"; }
 echec() { printf 'Erreur : %s\n' "$*" >&2; exit 1; }
 
 DOMAINE="${1:-}"
+OPTION="${2:-}"
 DEPOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 DOSSIER=/opt/tendance
 UTILISATEUR=tendance
 SITE=/etc/nginx/sites-available/tendance
 
 [[ "$DOMAINE" =~ ^([a-z0-9-]+\.)+[a-z]{2,}$ ]] || echec "donne le nom de domaine, ex. : sudo $0 tendance.mondomaine.fr"
+[[ -z "$OPTION" || "$OPTION" = --nouvelle-cle ]] || echec "option inconnue : $OPTION"
 [ "$(id -u)" = 0 ] || echec "lance ce script avec sudo"
 docker compose version > /dev/null 2>&1 || echec "Docker avec Docker Compose est nécessaire"
 command -v nginx > /dev/null || echec "nginx est nécessaire sur le serveur"
@@ -94,8 +98,11 @@ etape "Clé de déploiement"
 ssh_dir="/home/$UTILISATEUR/.ssh"
 install -d -m 700 -o "$UTILISATEUR" -g "$UTILISATEUR" "$ssh_dir"
 cle=""
+if [ "$OPTION" = --nouvelle-cle ] && [ -f "$ssh_dir/authorized_keys" ]; then
+  sed -i "\#$DOSSIER/deploiement/deployer.sh#d" "$ssh_dir/authorized_keys"
+fi
 if grep -qs "$DOSSIER/deploiement/deployer.sh" "$ssh_dir/authorized_keys"; then
-  echo "Déjà autorisée. Pour en créer une autre : vide $ssh_dir/authorized_keys et relance ce script."
+  echo "Déjà autorisée. Pour en créer une autre : relance avec --nouvelle-cle après le domaine."
 else
   tmp="$(mktemp -d)"
   trap 'rm -rf "$tmp"' EXIT
@@ -104,7 +111,8 @@ else
   printf 'restrict,command="%s/deploiement/deployer.sh" %s\n' "$DOSSIER" "$(cat "$tmp/cle.pub")" >> "$ssh_dir/authorized_keys"
   chmod 600 "$ssh_dir/authorized_keys"
   chown "$UTILISATEUR:$UTILISATEUR" "$ssh_dir/authorized_keys"
-  cle="$(cat "$tmp/cle")"
+  # Sur une seule ligne, sans BEGIN ni END : un collage ne peut plus la casser. Le workflow la remet en forme.
+  cle="$(grep -v -- ----- "$tmp/cle" | tr -d '\n')"
 fi
 
 ip="$(ip -4 route get 1.1.1.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
@@ -123,8 +131,8 @@ Secrets :
   DEPLOY_KNOWN_HOSTS =
 $ip $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)
 
-  DEPLOY_SSH_KEY =
-${cle:-(déjà donnée lors de la première installation)}
+  DEPLOY_SSH_KEY (une seule longue ligne, à copier en entier) =
+${cle:-(déjà donnée ; pour une nouvelle, ajoute --nouvelle-cle après le domaine)}
 
 Puis : Actions, Déployer, Run workflow.
 

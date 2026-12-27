@@ -100,17 +100,36 @@ jobs:
             exit 1
           fi
           install -d -m 700 ~/.ssh
-          # Un secret collé depuis Windows peut garder des fins de ligne \r\n, que SSH refuse.
-          printf '%s\n' "$CLE" | tr -d '\r' > ~/.ssh/id_deploiement
+          # Une clé copiée depuis un terminal perd souvent ses sauts de ligne ou ses lignes BEGIN et END.
+          # On ne garde que son contenu, qui commence toujours par b3BlbnNzaC1rZXk, et on la remet en forme.
+          contenu="$(printf '%s' "$CLE" | tr -d '[:space:]' | sed 's/-*ENDOPENSSH.*//; s/.*b3BlbnNzaC1rZXk/b3BlbnNzaC1rZXk/' | tr -cd 'A-Za-z0-9+/=')"
+          {
+            echo '-----BEGIN OPENSSH PRIVATE KEY-----'
+            printf '%s\n' "$contenu" | fold -w 70
+            echo '-----END OPENSSH PRIVATE KEY-----'
+          } > ~/.ssh/id_deploiement
           chmod 600 ~/.ssh/id_deploiement
-          printf '%s\n' "$HOTES_CONNUS" | tr -d '\r' > ~/.ssh/known_hosts
           if ! ssh-keygen -y -P '' -f ~/.ssh/id_deploiement > /dev/null 2>&1; then
-            echo "::error::DEPLOY_SSH_KEY n'est pas une clé privée lisible sans phrase de passe (-----BEGIN OPENSSH PRIVATE KEY----- …)."
+            # Dire ce qui cloche sans rien montrer du secret.
+            case "$contenu" in
+              b3BlbnNzaC1rZXk*) raison="elle est incomplète ou abîmée (${#contenu} caractères lus, environ 340 attendus)" ;;
+              *) case "$CLE" in
+                   *ssh-ed25519*) raison="c'est une clé publique, il faut la clé privée" ;;
+                   *) raison="son début est absent (${#contenu} caractères lus) : elle commence par b3BlbnNzaC1rZXk" ;;
+                 esac ;;
+            esac
+            echo "::error::DEPLOY_SSH_KEY illisible : $raison. Refais-la sur le serveur avec « installer.sh DOMAINE --nouvelle-cle », puis colle la ligne affichée."
             exit 1
           fi
+          printf '%s\n' "$HOTES_CONNUS" | tr -d '\r' > ~/.ssh/known_hosts
           if ! ssh-keygen -F "$HOTE" -f ~/.ssh/known_hosts > /dev/null; then
-            echo "::error::DEPLOY_KNOWN_HOSTS ne contient pas de clé pour $HOTE : mets-y la sortie de « ssh-keyscan -t ed25519 $HOTE », lancé depuis Git Bash ou Linux."
-            exit 1
+            # Même souci de collage : une clé ed25519 publique fait toujours 68 caractères.
+            hote="$(printf '%s' "$HOTES_CONNUS" | tr -d '[:space:]' | grep -oE 'ssh-ed25519AAAA[A-Za-z0-9+/]{64}' | head -n 1 || true)"
+            if [ -z "$hote" ]; then
+              echo "::error::DEPLOY_KNOWN_HOSTS ne contient pas la clé du serveur : recopie la ligne « $HOTE ssh-ed25519 AAAA… » affichée par installer.sh."
+              exit 1
+            fi
+            echo "$HOTE ssh-ed25519 ${hote#ssh-ed25519}" > ~/.ssh/known_hosts
           fi
           printf 'Host serveur\n  HostName %s\n  User %s\n  Port %s\n  IdentityFile ~/.ssh/id_deploiement\n  IdentitiesOnly yes\n  StrictHostKeyChecking yes\n  ServerAliveInterval 15\n' \
             "$HOTE" "$UTILISATEUR" "$PORT_SSH" > ~/.ssh/config

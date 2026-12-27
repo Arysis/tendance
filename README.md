@@ -66,6 +66,7 @@ Chaque arrivée de code sur `main` lance les tests, publie les images sur ghcr.i
 
 - **Revenir en arrière** : Actions › Déployer › Run workflow, avec une version déjà publiée (ex. `sha-1a2b3c4`).
 - **`compose.yaml` ou `deployer.sh` ont changé** : refais l'étape 2 avec un dépôt à jour. Le `.env` et la clé sont gardés.
+- **Clé de déploiement perdue ou refusée** : `sudo /tmp/tendance/deploiement/installer.sh tendance.mondomaine.fr --nouvelle-cle`, puis remplace le secret `DEPLOY_SSH_KEY` sur GitHub.
 - **Mot de passe perdu** : `cd /opt/tendance && sudo docker compose exec api server mot-de-passe TON-EMAIL`.
 - **Restaurer une sauvegarde**, sur une base vide : `gunzip -c sauvegardes/FICHIER.sql.gz | sudo docker compose exec -T db psql -U tendance tendance`.
 
