@@ -31,7 +31,7 @@ const derniere = (s) => s.series.reduce((a, b) => (!a || b.bilan.jour > a.bilan.
   <div class="pile">
     <div class="tete">
       <h1>Sujets</h1>
-      <RouterLink class="bouton principal" to="/ajouter">Ajouter un relevé</RouterLink>
+      <RouterLink class="bouton principal" to="/tendance/ajouter">Ajouter un relevé</RouterLink>
     </div>
     <p v-if="erreur" class="erreur" role="alert">{{ erreur }}</p>
     <template v-if="sujets">
@@ -42,7 +42,7 @@ const derniere = (s) => s.series.reduce((a, b) => (!a || b.bilan.jour > a.bilan.
       </div>
       <ul v-if="visibles.length" class="carte">
         <li v-for="s in visibles" :key="s.id">
-          <RouterLink :to="`/sujets/${s.id}`">
+          <RouterLink :to="`/tendance/sujets/${s.id}`">
             <span class="textes">
               <strong>{{ s.nom }}</strong>
               <small>{{ categories[s.categorie] }}<template v-if="derniere(s)">, relevé le {{ jourCourt(derniere(s).bilan.jour) }}</template></small>

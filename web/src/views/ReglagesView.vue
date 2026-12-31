@@ -27,7 +27,7 @@ async function copier() {
 
 async function couper() {
   const ok = await demanderConfirmation({
-    titre: "Couper l'accès de Claude ?", message: 'Il ne pourra plus envoyer de chiffres. Tu pourras le reconnecter ensuite.', action: 'Couper',
+    titre: "Couper l'accès de Claude ?", message: 'Il ne pourra plus rien envoyer ni lire ici. Tu pourras le reconnecter ensuite.', action: 'Couper',
   })
   if (!ok) return
   try {
@@ -70,7 +70,7 @@ async function sortir() {
     <section v-if="claude" class="carte pile">
       <div class="pile-serree">
         <h2>Claude</h2>
-        <p class="aide">Une fois connecté, Claude envoie ici les chiffres qu'il relève et relit ton classement.</p>
+        <p class="aide">Un seul connecteur pour Tendance, Postuler et Réseau : Claude y ajoute ses chiffres, ses pistes et ses textes.</p>
       </div>
       <ol>
         <li>Copie cette adresse.</li>

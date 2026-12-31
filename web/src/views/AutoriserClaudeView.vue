@@ -15,8 +15,12 @@ const charge = ref(false)
 const envoi = ref(false)
 const icone = { size: 20, 'stroke-width': 1.75, 'aria-hidden': 'true' }
 
-const peut = ['Lire tes sujets, tes notes et tes classements', 'Ajouter des relevés et des sujets', 'Modifier ou archiver un sujet, supprimer un relevé']
-const nePeutPas = ['Supprimer un sujet entier', 'Changer ton mot de passe']
+const peut = [
+  'Tendance : lire et ajouter des relevés, modifier un sujet',
+  'Postuler : lire, ajouter, modifier et supprimer des pistes',
+  'Réseau : lire, ajouter, modifier et supprimer des textes',
+]
+const nePeutPas = ['Envoyer un message ou publier à ta place', 'Supprimer un sujet entier de Tendance', 'Changer ton mot de passe']
 
 onMounted(async () => {
   try {
@@ -64,7 +68,7 @@ async function repondre(autoriser) {
     <template v-else>
       <h1>Connexion impossible</h1>
       <p class="erreur" role="alert">{{ erreur }}</p>
-      <RouterLink to="/">Retour à Tendance</RouterLink>
+      <RouterLink to="/">Retour au portail</RouterLink>
     </template>
   </section>
 </template>

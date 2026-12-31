@@ -72,7 +72,7 @@ async function proposerFusion(vers) {
   if (!ok) return
   try {
     await api.post(`/sujets/${props.id}/fusionner`, { vers })
-    router.replace(`/sujets/${vers}`)
+    router.replace(`/tendance/sujets/${vers}`)
   } catch (e) {
     erreurForm.value = e.message
   }
@@ -94,7 +94,7 @@ async function supprimer() {
     message: 'Tous ses relevés sont effacés. Pour garder l\'historique, archive-le plutôt.',
     action: 'Supprimer',
   })
-  if (ok) await agir(async () => { await api.del(`/sujets/${props.id}`); router.replace('/sujets') })
+  if (ok) await agir(async () => { await api.del(`/sujets/${props.id}`); router.replace('/tendance/sujets') })
 }
 
 async function supprimerReleve(s, r) {
@@ -107,7 +107,7 @@ async function supprimerReleve(s, r) {
 
 <template>
   <div class="pile">
-    <p v-if="erreur" class="erreur" role="alert">{{ erreur }} <RouterLink to="/sujets">Retour aux sujets</RouterLink></p>
+    <p v-if="erreur" class="erreur" role="alert">{{ erreur }} <RouterLink to="/tendance/sujets">Retour aux sujets</RouterLink></p>
     <template v-if="sujet">
       <div class="tete">
         <div class="pile-serree titre">
@@ -177,11 +177,11 @@ async function supprimerReleve(s, r) {
             </tbody>
           </table>
         </details>
-        <RouterLink class="bouton secondaire ajout" :to="{ path: '/ajouter', query: { sujet: sujet.nom, source: s.source, mesure: s.mesure } }">Ajouter un relevé</RouterLink>
+        <RouterLink class="bouton secondaire ajout" :to="{ path: '/tendance/ajouter', query: { sujet: sujet.nom, source: s.source, mesure: s.mesure } }">Ajouter un relevé</RouterLink>
       </section>
       <section v-if="!series.length" class="carte pile">
         <p>Ce sujet n'a plus de relevé.</p>
-        <RouterLink class="bouton secondaire ajout" :to="{ path: '/ajouter', query: { sujet: sujet.nom } }">Ajouter un relevé</RouterLink>
+        <RouterLink class="bouton secondaire ajout" :to="{ path: '/tendance/ajouter', query: { sujet: sujet.nom } }">Ajouter un relevé</RouterLink>
       </section>
     </template>
   </div>

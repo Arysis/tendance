@@ -27,3 +27,9 @@ export const versNombre = (saisie) => {
   const t = String(saisie).replace(/\s/g, '').replace(',', '.')
   return t === '' ? NaN : Number(t)
 }
+
+export const jourSemaine = (iso) => {
+  const t = versDate(iso).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+export const simple = (s) => s.toLowerCase().normalize('NFD').replace(/\p{Mn}/gu, '')

@@ -28,7 +28,10 @@ Pour enregistrer des chiffres : 1) lis lister_sujets ; 2) envoie-les avec ajoute
 Relève aussi les sujets déjà suivis, même quand ils ne font plus l'actualité : sans nouveau chiffre, on ne voit ni leur baisse ni leur retour.
 N'envoie que des chiffres lus sur une page, avec son lien. N'estime et n'invente rien : sans chiffre, n'envoie pas de relevé. Si une source donne aussi le chiffre d'il y a un mois, envoie-le comme un relevé de plus, à sa vraie date.
 Ne calcule pas les hausses toi-même : lis-les avec classement. Des mesures différentes ne se comparent pas entre elles. Pour un cumul (vues totales), « actuel » et « avant » sont des gains par jour.
-Statuts : nouveau (moins de 7 jours), repart (sujet ancien ou retombé, +30 % ou plus), hausse (+10 % ou plus), stable, baisse (-10 % ou moins), a_suivre (pas encore deux chiffres à comparer), ancien (aucun relevé depuis un mois).`
+Statuts : nouveau (moins de 7 jours), repart (sujet ancien ou retombé, +30 % ou plus), hausse (+10 % ou plus), stable, baisse (-10 % ou moins), a_suivre (pas encore deux chiffres à comparer), ancien (aucun relevé depuis un mois).
+Le même connecteur sert deux autres applications du portail de la personne.
+Postuler garde les agences et missions repérées (lister_pistes, ajouter_pistes, modifier_piste). Lis lister_pistes avant d'en ajouter. N'invente ni contact ni besoin.
+Réseau garde les textes à publier sur LinkedIn et leur jour (lister_posts, ajouter_posts, modifier_post). Rien n'est publié ni envoyé : la personne le fait elle-même.`
 
 // compteMCP lit le compte porté par le jeton de l'appel.
 func compteMCP(req *mcp.CallToolRequest) (int64, error) {
@@ -131,7 +134,7 @@ type sujetSuivi struct {
 // --- Le serveur MCP ---
 
 func (s *Server) serveurMCP() *mcp.Server {
-	srv := mcp.NewServer(&mcp.Implementation{Name: "tendance", Title: "Tendance", Version: "1.0.0"},
+	srv := mcp.NewServer(&mcp.Implementation{Name: "tendance", Title: "Tendance", Version: "1.1.0"},
 		&mcp.ServerOptions{Instructions: instructionsMCP})
 
 	outil(srv, &mcp.Tool{Name: "lister_sujets", Annotations: lecture("Lister les sujets suivis"),
@@ -258,6 +261,8 @@ func (s *Server) serveurMCP() *mcp.Server {
 			}
 			return map[string]any{"supprime": true, "id": in.ID}, nil
 		})
+	s.outilsPostuler(srv)
+	s.outilsReseau(srv)
 	return srv
 }
 

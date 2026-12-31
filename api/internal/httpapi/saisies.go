@@ -118,11 +118,16 @@ func (x saisieJSON) controler(auj time.Time) (store.Saisie, error) {
 	if res.Lien, err = texteCourt("lien", x.Lien, 2000, false); err != nil {
 		return res, err
 	}
-	if res.Lien != "" {
-		// Le lien devient cliquable dans l'app : jamais autre chose qu'une adresse web.
-		if u, err := url.Parse(res.Lien); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-			return res, refus("lien : une adresse qui commence par https:// est attendue")
-		}
+	return res, controlerLien("lien", res.Lien)
+}
+
+// controlerLien : un lien devient cliquable dans l'app, donc jamais autre chose qu'une adresse web.
+func controlerLien(champ, lien string) error {
+	if lien == "" {
+		return nil
 	}
-	return res, nil
+	if u, err := url.Parse(lien); err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return refus("%s : une adresse qui commence par https:// est attendue", champ)
+	}
+	return nil
 }

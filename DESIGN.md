@@ -9,5 +9,6 @@ Même famille que Microdash : mêmes polices, même fond papier, mêmes gris. To
 - **Courbes** : une seule série par graphique, échelle à partir de zéro, chiffres aussi dans un tableau.
 - **Statuts** : toujours une icône et un mot, jamais la couleur seule.
 - **Textes** : français, tutoiement, phrases courtes. Pas de tiret long, pas d'emoji.
+- **Portail** : de petits carrés, une icône, un nom et une seule information. Deux par ligne sur téléphone.
 - **Téléphone** : menu en bas, zones à toucher de 44 px, aucun défilement horizontal à 375 px.
 - **Polices** : Bricolage Grotesque (titres) et IBM Plex Sans (texte), servies par l'app.

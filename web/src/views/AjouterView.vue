@@ -76,7 +76,7 @@ async function ajouter() {
       </div>
       <label>Lien vers la source, facultatif <input v-model="form.lien" type="url" autocomplete="off" placeholder="https://" /></label>
       <p v-if="erreur" class="erreur" role="alert">{{ erreur }}</p>
-      <p v-if="ajoute" class="succes" role="status">Relevé enregistré. <RouterLink :to="`/sujets/${ajoute.id}`">Voir {{ ajoute.nom }}</RouterLink></p>
+      <p v-if="ajoute" class="succes" role="status">Relevé enregistré. <RouterLink :to="`/tendance/sujets/${ajoute.id}`">Voir {{ ajoute.nom }}</RouterLink></p>
       <button class="bouton principal" :disabled="envoi">Enregistrer le relevé</button>
     </form>
     <datalist id="noms"><option v-for="s in sujets" :key="s.id" :value="s.nom" /></datalist>

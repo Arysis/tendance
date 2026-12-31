@@ -1,15 +1,24 @@
-# Tendance
+# Tendance et portail
 
-Application web personnelle (PWA) qui suit la popularité de sujets et montre ce qui monte, sur un mois au plus. Claude envoie les chiffres par un connecteur MCP ; l'app les garde, trace les courbes et fait les classements.
+Application web personnelle (PWA). La page d'accueil est un portail : un carré par application, dans l'ordre choisi. Trois applications vivent ici, et Claude les remplit par un seul connecteur MCP.
 
 ## Ce que fait l'app
 
-- **Classement** : les plus fortes hausses du mois, les nouveaux sujets et les plus populaires.
-- **Sujets** : tous les sujets suivis, avec recherche et archives.
-- **Page d'un sujet** : une courbe par chiffre suivi, tous les relevés avec leur source, des notes. Donner à un sujet le nom d'un autre propose de les fusionner.
-- **Ajouter** : saisir un relevé à la main.
+- **Portail** (`/`) : les carrés, avec l'information utile de chacun. « Organiser » permet de les glisser ou de les déplacer avec des flèches ; l'ordre est gardé avec le compte, donc le même sur tous les appareils. Microdash y est un simple lien.
+- **Tendance** (`/tendance`) : la popularité de sujets sur un mois au plus.
+  - **Classement** : les plus fortes hausses du mois, les nouveaux sujets et les plus populaires.
+  - **Sujets** : tous les sujets suivis, avec recherche et archives. La page d'un sujet a une courbe par chiffre, tous les relevés avec leur source, et des notes. Donner à un sujet le nom d'un autre propose de les fusionner.
+  - **Ajouter** : saisir un relevé à la main.
+- **Postuler** (`/postuler`) : les agences et missions repérées, avec note, contact, message prêt à copier et statut. Une piste contactée depuis 7 jours passe « à relancer ».
+- **Réseau** (`/reseau`) : les textes pour LinkedIn, rangés par jour de publication. Plusieurs textes le même jour sont au choix.
 - **Réglages** : connecter Claude, changer de mot de passe.
 - **Hors ligne** : les dernières données lues restent visibles.
+
+Rien n'est envoyé ni publié par l'app : la personne copie et envoie elle-même.
+
+## Ajouter ou déplacer une application
+
+La liste des carrés est dans `web/src/applications.js`. Une application est une page d'ici (`vers`) ou un autre site (`url`). Pour sortir Postuler ou Réseau d'ici, remplace `vers` par `url`. Chacune a ses propres fichiers : `postuler.go` et `pistes.go`, `reseau.go` et `posts.go`, et ses vues.
 
 ## Comment la hausse est calculée
 
@@ -72,7 +81,7 @@ Chaque arrivée de code sur `main` lance les tests, publie les images sur ghcr.i
 
 ## Connecteur Claude (MCP)
 
-Dans l'app, Réglages › Claude donne l'adresse à ajouter dans Claude (Paramètres › Connecteurs › Ajouter un connecteur personnalisé).
+Un seul connecteur sert aux trois applications. Dans l'app, Réglages › Claude donne l'adresse à ajouter dans Claude (Paramètres › Connecteurs › Ajouter un connecteur personnalisé).
 
 | Outil | Rôle |
 | --- | --- |
@@ -82,6 +91,15 @@ Dans l'app, Réglages › Claude donne l'adresse à ajouter dans Claude (Paramè
 | `lire_sujet` | Tout l'historique d'un sujet |
 | `modifier_sujet` | Nom, catégorie, notes, archivage |
 | `supprimer_releve` | Retirer un relevé faux |
+| `lister_pistes` | Postuler : agences et missions, et celles à relancer |
+| `ajouter_pistes` | Postuler : en ajouter jusqu'à 50, sans toucher à celles déjà là |
+| `modifier_piste` | Postuler : statut, message ou autre champ |
+| `supprimer_piste` | Postuler : retirer une piste |
+| `lister_posts` | Réseau : textes, jours et statuts |
+| `ajouter_posts` | Réseau : ajouter jusqu'à 20 textes avec leur jour |
+| `modifier_post` | Réseau : texte, jour ou statut |
+| `supprimer_post` | Réseau : retirer un texte |
+
 
 L'accès passe par OAuth 2.1 avec PKCE. Seules les adresses de retour de claude.ai et claude.com sont acceptées.
 

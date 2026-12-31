@@ -34,7 +34,7 @@ export default defineConfig({
           {
             // Lecture : réseau d'abord, dernières données en cache hors ligne.
             urlPattern: ({ url, request }) =>
-              request.method === 'GET' && /^\/api\/(me|classement|sujets)(\/|$)/.test(url.pathname),
+              request.method === 'GET' && /^\/api\/(me|portail|classement|sujets|pistes|posts)(\/|$)/.test(url.pathname),
             handler: 'NetworkFirst',
             options: { cacheName: 'api', networkTimeoutSeconds: 5 },
           },

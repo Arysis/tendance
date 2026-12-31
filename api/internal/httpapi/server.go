@@ -88,6 +88,16 @@ func (s *Server) Routes() http.Handler {
 			r.Post("/sujets/{id}/fusionner", s.fusionnerSujet)
 			r.Post("/releves", s.createReleve)
 			r.Delete("/releves/{id}", s.deleteReleve)
+			r.Get("/portail", s.getPortail)
+			r.Put("/portail", s.putPortail)
+			r.Get("/pistes", s.listPistes)
+			r.Post("/pistes", s.createPiste)
+			r.Put("/pistes/{id}", s.putPiste)
+			r.Delete("/pistes/{id}", s.deletePiste)
+			r.Get("/posts", s.listPosts)
+			r.Post("/posts", s.createPost)
+			r.Put("/posts/{id}", s.putPost)
+			r.Delete("/posts/{id}", s.deletePost)
 			r.Get("/oauth/demande", s.getDemandeOAuth)
 			r.Post("/oauth/autoriser", s.autoriserOAuth)
 			r.Get("/claude", s.getAccesClaude)
@@ -124,10 +134,11 @@ func lisible(err error) (int, bool) {
 	var saisie erreurSaisie
 	var nature store.ErrNature
 	var pris store.ErrNomPris
+	var deja store.ErrDeja
 	switch {
 	case errors.As(err, &saisie):
 		return http.StatusBadRequest, true
-	case errors.As(err, &nature), errors.As(err, &pris):
+	case errors.As(err, &nature), errors.As(err, &pris), errors.As(err, &deja):
 		return http.StatusConflict, true
 	case errors.Is(err, store.ErrNotFound):
 		return http.StatusNotFound, true

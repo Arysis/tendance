@@ -2,6 +2,6 @@
 export const couleurs = { sarcelle: '#0F5E59', papier: '#FAF8F5' }
 
 export const site = {
-  nom: 'Tendance',
-  description: 'Les sujets qui montent, mesurés sur un mois.',
+  nom: 'Portail',
+  description: 'Mes applications au même endroit.',
 }

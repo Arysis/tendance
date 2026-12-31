@@ -50,7 +50,7 @@ const resume = computed(() => {
       <p>Connecte Claude pour qu'il envoie les chiffres de sa recherche, ou ajoute un premier relevé à la main.</p>
       <div class="boutons">
         <RouterLink class="bouton principal" to="/reglages">Connecter Claude</RouterLink>
-        <RouterLink class="bouton secondaire" to="/ajouter">Ajouter un relevé</RouterLink>
+        <RouterLink class="bouton secondaire" to="/tendance/ajouter">Ajouter un relevé</RouterLink>
       </div>
     </section>
 

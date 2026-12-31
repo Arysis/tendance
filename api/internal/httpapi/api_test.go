@@ -240,6 +240,61 @@ func TestSujetsEtClassement(t *testing.T) {
 	c.attend(404, "GET", chemin, nil, nil)
 }
 
+func TestPortail(t *testing.T) {
+	c := preparer(t)
+	c.attend(401, "GET", "/api/portail", nil, nil)
+	c.inscrire()
+	var p portailJSON
+	c.attend(200, "GET", "/api/portail", nil, &p)
+	if len(p.Ordre) != 0 {
+		t.Fatalf("%+v", p)
+	}
+	for _, mauvais := range [][]string{{}, {"a", "a"}, {"Pas Un Code"}} {
+		c.attend(400, "PUT", "/api/portail", m{"ordre": mauvais}, nil)
+	}
+	c.attend(204, "PUT", "/api/portail", m{"ordre": []string{"reseau", "tendance"}}, nil)
+	c.attend(204, "PUT", "/api/portail", m{"ordre": []string{"postuler", "reseau"}}, nil)
+
+	// Postuler : le statut change de date, une piste contactée depuis 7 jours est à relancer.
+	var a, b store.Piste
+	c.attend(200, "POST", "/api/pistes", m{"nom": "Agence A", "type": "agence", "contact": "a@exemple.fr"}, &a)
+	c.attend(409, "POST", "/api/pistes", m{"nom": "agence a", "type": "agence"}, nil)
+	c.attend(400, "POST", "/api/pistes", m{"nom": "X", "type": "agence", "source": "javascript:alert(1)"}, nil)
+	c.attend(400, "POST", "/api/pistes", m{"nom": "X", "type": "agence", "note": 11}, nil)
+	c.attend(200, "POST", "/api/pistes", m{"nom": "Mission B", "type": "mission", "trouvee_le": ilYA(9), "statut": "contactee", "statut_le": ilYA(7)}, &b)
+	if a.Statut != "a_contacter" || a.StatutLe != ilYA(0) || b.TrouveeLe != ilYA(9) {
+		t.Fatalf("%+v %+v", a, b)
+	}
+	chemin := fmt.Sprintf("/api/pistes/%d", b.ID)
+	c.attend(200, "PUT", chemin, m{"raison": "à revoir"}, &b)
+	if b.StatutLe != ilYA(7) {
+		t.Fatalf("la date du statut ne devait pas bouger : %+v", b)
+	}
+
+	// Réseau : publier note le jour, revenir en arrière l'efface.
+	var x store.Post
+	demain := ilYA(-1)
+	c.attend(400, "POST", "/api/posts", m{"sujet": "Un bug", "type": "projet"}, nil)
+	c.attend(200, "POST", "/api/posts", m{"sujet": "Un bug", "type": "projet", "texte": "Bonjour", "jour": demain}, &x)
+	c.attend(200, "GET", "/api/portail", nil, &p)
+	if !slices.Equal(p.Ordre, []string{"postuler", "reseau"}) || p.Resume != (store.ResumePortail{AContacter: 1, ARelancer: 1, Textes: 1, ProchainLe: demain}) {
+		t.Fatalf("%+v", p)
+	}
+	post := fmt.Sprintf("/api/posts/%d", x.ID)
+	c.attend(200, "PUT", post, m{"statut": "publie"}, &x)
+	if x.PublieLe != ilYA(0) || x.Jour != demain {
+		t.Fatalf("%+v", x)
+	}
+	c.attend(200, "PUT", post, m{"statut": "propose", "jour": ""}, &x)
+	if x.PublieLe != "" || x.Jour != "" {
+		t.Fatalf("%+v", x)
+	}
+	for _, u := range []string{chemin, post} {
+		c.attend(204, "DELETE", u, nil, nil)
+		c.attend(404, "DELETE", u, nil, nil)
+	}
+}
+
 // porteur ajoute le jeton OAuth aux appels MCP.
 type porteur struct{ jeton string }
 
@@ -328,7 +383,8 @@ func TestMCP(t *testing.T) {
 		}
 	}
 	slices.Sort(noms)
-	if attendus := []string{"ajouter_releves", "classement", "lire_sujet", "lister_sujets", "modifier_sujet", "supprimer_releve"}; !slices.Equal(noms, attendus) {
+	if attendus := []string{"ajouter_pistes", "ajouter_posts", "ajouter_releves", "classement", "lire_sujet",
+		"lister_pistes", "lister_posts", "lister_sujets", "modifier_piste", "modifier_post", "modifier_sujet", "supprimer_piste", "supprimer_post", "supprimer_releve"}; !slices.Equal(noms, attendus) {
 		t.Fatalf("outils : %v", noms)
 	}
 
@@ -375,6 +431,39 @@ func TestMCP(t *testing.T) {
 		t.Fatal(txt)
 	}
 	if txt, ok := appel("lire_sujet", m{"id": 999999}); ok {
+		t.Fatal(txt)
+	}
+
+	// Postuler et Réseau passent par le même connecteur.
+	if txt, ok := appel("ajouter_pistes", m{"pistes": []m{{"nom": "Agence A", "type": "agence"}, {"nom": "Agence B", "type": "inconnu"}}}); ok || !strings.Contains(txt, "n° 2") {
+		t.Fatalf("envoi à refuser : %s", txt)
+	}
+	piste := m{"nom": "Agence A", "type": "agence", "note": 7.5, "statut": "contactee", "statut_le": ilYA(8), "source": "https://exemple.fr"}
+	txt, ok = appel("ajouter_pistes", m{"pistes": []m{piste, {"nom": "agence  a", "type": "agence"}}})
+	if !ok || !strings.Contains(txt, `"deja_presentes":["agence  a"]`) {
+		t.Fatal(txt)
+	}
+	var pistes struct {
+		Pistes    []store.Piste `json:"pistes"`
+		ARelancer []int64       `json:"a_relancer"`
+	}
+	txt, _ = appel("lister_pistes", m{})
+	if err := json.Unmarshal([]byte(txt), &pistes); err != nil || len(pistes.Pistes) != 1 || len(pistes.ARelancer) != 1 {
+		t.Fatal(txt)
+	}
+	if txt, ok = appel("modifier_piste", m{"id": pistes.ARelancer[0], "statut": "relancee"}); !ok || !strings.Contains(txt, ilYA(0)) {
+		t.Fatal(txt)
+	}
+	if txt, ok = appel("lister_pistes", m{"statut": "refus"}); !ok || !strings.Contains(txt, `"pistes":[]`) {
+		t.Fatal(txt)
+	}
+	if txt, ok = appel("supprimer_piste", m{"id": 999999}); ok {
+		t.Fatal(txt)
+	}
+	if txt, ok = appel("ajouter_posts", m{"posts": []m{{"sujet": "Un bug", "type": "projet", "texte": "Bonjour", "jour": "2030-01-08"}}}); !ok {
+		t.Fatal(txt)
+	}
+	if txt, ok = appel("lister_posts", m{}); !ok || !strings.Contains(txt, `"jour":"2030-01-08"`) {
 		t.Fatal(txt)
 	}
 
